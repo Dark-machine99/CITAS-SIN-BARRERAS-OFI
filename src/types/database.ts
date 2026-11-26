@@ -465,8 +465,21 @@ export type Database = {
         }
         Returns: Json
       }
+      set_admin_doctor_active: {
+        Args: { p_active: boolean; p_doctor_id: string }
+        Returns: Json
+      }
       set_doctor_appointment_outcome: {
         Args: { p_appointment_id: string; p_outcome: string }
+        Returns: Json
+      }
+      update_admin_doctor: {
+        Args: {
+          p_doctor_id: string
+          p_first_name: string
+          p_last_name: string
+          p_specialty_ids: string[]
+        }
         Returns: Json
       }
     }

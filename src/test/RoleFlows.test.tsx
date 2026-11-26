@@ -19,10 +19,10 @@ describe('acceso por roles demo', () => {
     expect(screen.queryByRole('heading', { name: /crea tu nueva contraseña/i })).not.toBeInTheDocument()
   })
 
-  it('abre el resumen de administración con señalización demo', async () => {
+  it('envía administración al ingreso real sin conceder autorización demo', async () => {
     const user = userEvent.setup(); renderApp()
-    await user.click(screen.getByRole('button', { name: /entrar como administración/i }))
-    expect(await screen.findByRole('heading', { name: /resumen operativo/i })).toBeInTheDocument()
-    expect(screen.getByText(/modo administración · demo/i)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /ir al ingreso de administración/i }))
+    expect(await screen.findByRole('heading', { name: /entra a tu espacio personal/i })).toBeInTheDocument()
+    expect(screen.queryByText(/modo administración · demo/i)).not.toBeInTheDocument()
   })
 })

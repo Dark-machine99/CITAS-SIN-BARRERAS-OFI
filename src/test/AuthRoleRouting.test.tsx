@@ -32,6 +32,7 @@ function renderLogin(role: PatientProfile['role']) {
     <Route path="/login" element={<AuthPage kind="login" />} />
     <Route path="/paciente" element={<h1>Destino Paciente</h1>} />
     <Route path="/medico" element={<h1>Destino Médico</h1>} />
+    <Route path="/administracion/medicos" element={<h1>Destino Administración</h1>} />
     <Route path="/acceso-denegado" element={<h1>Destino denegado</h1>} />
   </Routes></AuthProvider></MemoryRouter>)
 }
@@ -42,7 +43,7 @@ describe('enrutado del login por rol servidor', () => {
   it.each([
     ['patient', 'Destino Paciente'],
     ['doctor', 'Destino Médico'],
-    ['admin', 'Destino denegado'],
+    ['admin', 'Destino Administración'],
   ] as const)('envía el rol %s a su superficie autorizada', async (role, destination) => {
     const user = userEvent.setup()
     renderLogin(role)

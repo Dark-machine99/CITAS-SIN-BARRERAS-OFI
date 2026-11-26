@@ -2,13 +2,15 @@ import { Route, Routes } from 'react-router'
 import { PatientLayout } from '../components/layout/PatientLayout'
 import { PublicLayout } from '../components/layout/PublicLayout'
 import { RoleLayout } from '../components/layout/RoleLayout'
-import { AdminAppointmentsPage, AdminAvailabilityPage, AdminDashboardPage, AdminDoctorsPage, AdminSpecialtiesPage, AdminUsersPage } from '../features/admin/AdminPages'
+import { AdminAppointmentsPage, AdminAvailabilityPage, AdminDashboardPage, AdminSpecialtiesPage, AdminUsersPage } from '../features/admin/AdminPages'
+import { AdminDoctorsPage } from '../features/admin/AdminDoctorsPage'
 import { AccessibilityPage } from '../features/accessibility/AccessibilityPage'
 import { AppointmentDetailPage, AppointmentsPage } from '../features/appointments/AppointmentsPages'
 import { AuthPage, ConfirmEmailPage } from '../features/auth/AuthPages'
 import { DemoRoleAccessPage } from '../features/auth/DemoRoleAccessPage'
 import { DoctorFirstAccessBoundary, RequireDoctor } from '../features/auth/RequireDoctor'
 import { RequirePatient } from '../features/auth/RequirePatient'
+import { RequireAdmin } from '../features/auth/RequireAdmin'
 import { BookingPage } from '../features/booking/BookingPage'
 import { DashboardPage } from '../features/patient/DashboardPage'
 import { DoctorsPage, SpecialtiesPage } from '../features/patient/DirectoryPages'
@@ -41,13 +43,15 @@ export function App() {
         <Route path="accesibilidad" element={<AccessibilityPage authenticated />} />
       </Route>
     </Route>
-    <Route path="/administracion" element={<RoleLayout appRole="admin" />}>
-      <Route index element={<AdminDashboardPage />} />
-      <Route path="medicos" element={<AdminDoctorsPage />} />
-      <Route path="especialidades" element={<AdminSpecialtiesPage />} />
-      <Route path="horarios" element={<AdminAvailabilityPage />} />
-      <Route path="citas" element={<AdminAppointmentsPage />} />
-      <Route path="usuarios" element={<AdminUsersPage />} />
+    <Route element={<RequireAdmin />}>
+      <Route path="/administracion" element={<RoleLayout appRole="admin" />}>
+        <Route index element={<AdminDashboardPage />} />
+        <Route path="medicos" element={<AdminDoctorsPage />} />
+        <Route path="especialidades" element={<AdminSpecialtiesPage />} />
+        <Route path="horarios" element={<AdminAvailabilityPage />} />
+        <Route path="citas" element={<AdminAppointmentsPage />} />
+        <Route path="usuarios" element={<AdminUsersPage />} />
+      </Route>
     </Route>
     <Route element={<RequirePatient />}>
       <Route path="/paciente" element={<PatientLayout />}>

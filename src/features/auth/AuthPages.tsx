@@ -65,6 +65,7 @@ export function AuthPage({ kind }: { kind: AuthKind }) {
         const requested = (location.state as { from?: string } | null)?.from
         if (profile.role === 'patient') navigate(requested?.startsWith('/paciente') ? requested : '/paciente', { replace: true })
         else if (profile.role === 'doctor') navigate(requested?.startsWith('/medico') ? requested : '/medico', { replace: true })
+        else if (profile.role === 'admin') navigate(requested?.startsWith('/administracion') ? requested : '/administracion/medicos', { replace: true })
         else navigate('/acceso-denegado', { replace: true })
       } else if (kind === 'register') {
         const result = await auth.signUp({

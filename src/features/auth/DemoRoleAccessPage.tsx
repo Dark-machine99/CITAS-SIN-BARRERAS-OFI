@@ -7,7 +7,7 @@ import type { DemoRole } from '../../types/medicalAdmin'
 const roles = [
   { role: 'patient', title: 'Paciente', description: 'Reserva y gestiona citas en el recorrido accesible.', icon: UserRound, to: '/paciente', demo: true },
   { role: 'doctor', title: 'Médico', description: 'Ingresa con la cuenta médica que recibiste por invitación.', icon: Stethoscope, to: '/login', demo: false },
-  { role: 'admin', title: 'Administración', description: 'Coordina el catálogo y revisa datos operativos mínimos.', icon: UserRoundCog, to: '/administracion', demo: true },
+  { role: 'admin', title: 'Administración', description: 'Ingresa con una cuenta administrativa verificada para gestionar profesionales.', icon: UserRoundCog, to: '/login', demo: false },
 ] satisfies { role: DemoRole; title: string; description: string; icon: typeof UserRound; to: string; demo: boolean }[]
 
 export function DemoRoleAccessPage() {
