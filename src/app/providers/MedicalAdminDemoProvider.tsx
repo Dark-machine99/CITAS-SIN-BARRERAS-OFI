@@ -4,8 +4,13 @@ import { canDoctorTransition } from '../../services/mock/medicalAdminAdapters'
 import type { AppointmentStatus } from '../../types/domain'
 import type { AdminDoctorDTO, AdminSpecialtyDTO, AvailabilityExceptionDTO, MedicalAdminStore, WeeklyAvailabilityDTO } from '../../types/medicalAdmin'
 
+export type AdminCancellationResult =
+  | { ok: true }
+  | { ok: false; reason: 'not-found' | 'terminal' }
+
 interface MedicalAdminContextValue extends MedicalAdminStore {
   updateAppointmentStatus: (id: string, next: AppointmentStatus) => boolean
+  cancelAdminAppointment: (id: string) => AdminCancellationResult
   addDoctor: (input: Omit<AdminDoctorDTO, 'id' | 'active'>) => { ok: true } | { ok: false; code: 409 }
   toggleDoctor: (id: string) => void
   saveSpecialty: (input: Omit<AdminSpecialtyDTO, 'id' | 'active'> & { id?: string }) => void
@@ -15,6 +20,21 @@ interface MedicalAdminContextValue extends MedicalAdminStore {
 }
 
 const Context = createContext<MedicalAdminContextValue | null>(null)
+
+export function cancelConfirmedAdminAppointment(store: MedicalAdminStore, id: string): { store: MedicalAdminStore; result: AdminCancellationResult } {
+  const current = store.adminAppointments.find((item) => item.id === id)
+  if (!current) return { store, result: { ok: false, reason: 'not-found' } }
+  if (current.status !== 'confirmed') return { store, result: { ok: false, reason: 'terminal' } }
+
+  return {
+    store: {
+      ...store,
+      adminAppointments: store.adminAppointments.map((item) => item.id === id ? { ...item, status: 'cancelled' } : item),
+      doctorAppointments: store.doctorAppointments.map((item) => item.id === id ? { ...item, status: 'cancelled' } : item),
+    },
+    result: { ok: true },
+  }
+}
 
 export function MedicalAdminDemoProvider({ children }: PropsWithChildren) {
   const [store, setStore] = useState(createMedicalAdminStore)
@@ -29,6 +49,13 @@ export function MedicalAdminDemoProvider({ children }: PropsWithChildren) {
         adminAppointments: snapshot.adminAppointments.map((item) => item.id === id ? { ...item, status: next } : item),
       }))
       return true
+    },
+    cancelAdminAppointment: (id) => {
+      const outcome = cancelConfirmedAdminAppointment(store, id)
+      if (outcome.result.ok) {
+        setStore((snapshot) => cancelConfirmedAdminAppointment(snapshot, id).store)
+      }
+      return outcome.result
     },
     addDoctor: (input) => {
       if (store.doctors.some((item) => item.email.toLowerCase() === input.email.toLowerCase())) return { ok: false, code: 409 }

@@ -1,5 +1,5 @@
 import { Activity, AlertTriangle, CalendarClock, CalendarDays, CheckCircle2, Clock3, Edit3, Plus, Search, ShieldCheck, Stethoscope, Tags, UserRoundCheck, UsersRound } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { useCallback, useRef, useState, type FormEvent } from 'react'
 import { useMedicalAdminDemo } from '../../app/providers/MedicalAdminDemoProvider'
 import { DictationButton } from '../../components/assistive/DictationButton'
 import { Button } from '../../components/ui/Button'
@@ -7,7 +7,7 @@ import { Modal } from '../../components/ui/Modal'
 import { StatusBadge, statusLabel } from '../../components/ui/StatusBadge'
 import { adminAppointmentAdapter, adminUserDirectoryAdapter } from '../../services/mock/medicalAdminAdapters'
 import type { AppointmentStatus } from '../../types/domain'
-import type { AdminSpecialtyDTO } from '../../types/medicalAdmin'
+import type { AdminAppointmentOverviewDTO, AdminSpecialtyDTO } from '../../types/medicalAdmin'
 
 const weekdays = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado']
 const formatDate = (value: string) => new Intl.DateTimeFormat('es-PE', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${value}T12:00:00Z`))
@@ -16,6 +16,10 @@ const specialtyLabel = (id: string, specialties: ReturnType<typeof useMedicalAdm
 
 function AdminHeading({ eyebrow, title, description, icon: Icon }: { eyebrow: string; title: string; description: string; icon: typeof Activity }) {
   return <header className="role-page-heading"><div><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{description}</p></div><div className="role-heading-scene" aria-hidden="true"><Icon /><span /><i /></div></header>
+}
+
+function DemoPersistenceNotice() {
+  return <p className="demo-persistence-label" role="note"><AlertTriangle aria-hidden="true" />Demostración: cambios no persistentes</p>
 }
 
 export function AdminDashboardPage() {
@@ -29,7 +33,7 @@ export function AdminDashboardPage() {
     ['Canceladas', items.filter((item) => item.status === 'cancelled').length, AlertTriangle, 'rose'],
     ['Profesionales activos', store.doctors.filter((item) => item.active).length, Stethoscope, 'lavender'],
   ] as const
-  return <section><AdminHeading eyebrow="Coordinación · fuente mock" title="Resumen operativo" description="Indicadores sintéticos para recorrer el panel sin exponer información clínica." icon={Activity} /><div className="metric-grid admin-metric-grid">{cards.map(([label, value, Icon, tone]) => <article key={label} className={`metric-card metric-card--${tone}`}><span className="metric-icon"><Icon /></span><div><small>{label}</small><strong>{value}</strong><em>Dato simulado</em></div></article>)}</div><div className="dashboard-grid"><article className="panel role-panel"><div className="panel__header"><div><span className="demo-label">Hoy · 23 oct. 2026</span><h2>Actividad prevista</h2></div></div><div className="compact-timeline">{today.map((item) => <div key={item.id}><time>{item.start_time}</time><span><strong>{specialtyLabel(item.specialty_id, store.specialties)}</strong><small>{doctorLabel(item.doctor_id, store.doctors)} · {item.code}</small></span><StatusBadge status={item.status} /></div>)}</div></article><aside className="panel privacy-card"><ShieldCheck /><h2>Vista de mínima exposición</h2><p>Este resumen administrativo no contiene nombres de pacientes, motivos de consulta ni datos clínicos.</p><ul><li>Mocks locales y volátiles</li><li>Sin conexión a servicios</li><li>Sin persistencia al recargar</li></ul></aside></div></section>
+  return <section><AdminHeading eyebrow="Coordinación · fuente mock" title="Resumen operativo" description="Indicadores sintéticos para recorrer el panel sin exponer información clínica." icon={Activity} /><DemoPersistenceNotice /><div className="metric-grid admin-metric-grid">{cards.map(([label, value, Icon, tone]) => <article key={label} className={`metric-card metric-card--${tone}`} aria-label={`${label}: ${value}`}><span className="metric-icon"><Icon /></span><div><small>{label}</small><strong>{value}</strong><em>Dato simulado</em></div></article>)}</div><div className="dashboard-grid"><article className="panel role-panel"><div className="panel__header"><div><span className="demo-label">Hoy · 23 oct. 2026</span><h2>Actividad prevista</h2></div></div><div className="compact-timeline">{today.map((item) => <div key={item.id}><time>{item.start_time}</time><span><strong>{specialtyLabel(item.specialty_id, store.specialties)}</strong><small>{doctorLabel(item.doctor_id, store.doctors)} · {item.code}</small></span><StatusBadge status={item.status} /></div>)}</div></article><aside className="panel privacy-card"><ShieldCheck /><h2>Vista de mínima exposición</h2><p>Este resumen administrativo no contiene nombres de pacientes, motivos de consulta ni datos clínicos.</p><ul><li>Mocks locales y volátiles</li><li>Sin conexión a servicios</li><li>Sin persistencia al recargar</li></ul></aside></div></section>
 }
 
 export function AdminSpecialtiesPage() {
@@ -50,8 +54,37 @@ export function AdminAvailabilityPage() {
 export function AdminAppointmentsPage() {
   const store = useMedicalAdminDemo(); const appointments = adminAppointmentAdapter.list(store)
   const [status, setStatus] = useState<AppointmentStatus | 'all'>('all')
+  const [cancelTarget, setCancelTarget] = useState<AdminAppointmentOverviewDTO | null>(null)
+  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const actionTriggerRef = useRef<HTMLButtonElement | null>(null)
+  const confirmRef = useRef<HTMLButtonElement>(null)
+  const feedbackRef = useRef<HTMLParagraphElement>(null)
   const filtered = appointments.filter((item) => status === 'all' || item.status === status)
-  return <section><AdminHeading eyebrow="ADM-05 · proyección mínima" title="Citas globales" description="Vista operativa sin paciente, motivo ni información clínica." icon={CalendarDays} /><div className="panel role-panel"><div className="admin-toolbar"><label className="compact-field">Estado<select value={status} onChange={(event) => setStatus(event.target.value as AppointmentStatus | 'all')}><option value="all">Todos</option>{(['confirmed', 'attended', 'no_show', 'cancelled'] as const).map((value) => <option value={value} key={value}>{statusLabel(value)}</option>)}</select></label><p className="privacy-inline"><ShieldCheck /> El adaptador elimina campos no autorizados.</p></div><div className="responsive-table"><table><caption className="sr-only">Citas administrativas con datos mínimos</caption><thead><tr><th>Código</th><th>Fecha y hora</th><th>Profesional</th><th>Especialidad</th><th>Duración</th><th>Estado</th></tr></thead><tbody>{filtered.map((item) => <tr key={item.id}><td><strong>{item.code}</strong></td><td>{formatDate(item.appointment_date)} · {item.start_time}</td><td>{doctorLabel(item.doctor_id, store.doctors)}</td><td>{specialtyLabel(item.specialty_id, store.specialties)}</td><td>{item.duration_minutes} min</td><td><StatusBadge status={item.status} /></td></tr>)}</tbody></table></div></div></section>
+  const report = [
+    ['Total de citas', appointments.length],
+    ['Confirmadas', appointments.filter((item) => item.status === 'confirmed').length],
+    ['Canceladas', appointments.filter((item) => item.status === 'cancelled').length],
+    ['Atendidas', appointments.filter((item) => item.status === 'attended').length],
+    ['Inasistencias', appointments.filter((item) => item.status === 'no_show').length],
+  ] as const
+  const closeCancellation = useCallback(() => { setCancelTarget(null); setMessage(null) }, [])
+  const resolveReturnFocus = useCallback(() => feedbackRef.current ?? actionTriggerRef.current, [])
+  const openCancellation = (appointment: AdminAppointmentOverviewDTO, trigger: HTMLButtonElement) => {
+    actionTriggerRef.current = trigger
+    setMessage(null)
+    setCancelTarget(appointment)
+  }
+  const submitCancellation = () => {
+    if (!cancelTarget) return
+    const result = store.cancelAdminAppointment(cancelTarget.id)
+    if (!result.ok) {
+      setMessage({ type: 'error', text: result.reason === 'terminal' ? 'La cita ya está en un estado terminal y no puede cancelarse.' : 'La cita ya no está disponible en esta demostración.' })
+      return
+    }
+    setMessage({ type: 'success', text: `La cita ${cancelTarget.code} se canceló en la demostración y su historial se conserva.` })
+    setCancelTarget(null)
+  }
+  return <section><AdminHeading eyebrow="ADM-05 · proyección mínima" title="Citas globales" description="Vista operativa sin paciente, motivo ni información clínica." icon={CalendarDays} /><DemoPersistenceNotice /><section className="admin-appointment-report" aria-labelledby="admin-appointment-report-title"><div className="admin-report-heading"><div><span className="eyebrow">Reporte rápido</span><h2 id="admin-appointment-report-title">Estado de las citas</h2></div><small>Se actualiza con cada cambio de la demostración</small></div><dl className="admin-report-grid">{report.map(([label, value]) => <div key={label} aria-label={`${label}: ${value}`}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section>{message?.type === 'success' ? <p ref={feedbackRef} className="notice notice--success" role="status" tabIndex={-1}>{message.text}</p> : null}<div className="panel role-panel"><div className="admin-toolbar"><label className="compact-field">Estado<select value={status} onChange={(event) => setStatus(event.target.value as AppointmentStatus | 'all')}><option value="all">Todos</option>{(['confirmed', 'attended', 'no_show', 'cancelled'] as const).map((value) => <option value={value} key={value}>{statusLabel(value)}</option>)}</select></label><p className="privacy-inline"><ShieldCheck /> El adaptador elimina campos no autorizados.</p></div><div className="responsive-table admin-appointment-table"><table><caption className="sr-only">Citas administrativas con datos mínimos</caption><thead><tr><th scope="col">Código</th><th scope="col">Fecha y hora</th><th scope="col">Profesional</th><th scope="col">Especialidad</th><th scope="col">Duración</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead><tbody>{filtered.map((item) => <tr key={item.id}><td data-label="Código"><strong>{item.code}</strong></td><td data-label="Fecha y hora">{formatDate(item.appointment_date)} · {item.start_time}</td><td data-label="Profesional">{doctorLabel(item.doctor_id, store.doctors)}</td><td data-label="Especialidad">{specialtyLabel(item.specialty_id, store.specialties)}</td><td data-label="Duración">{item.duration_minutes} min</td><td data-label="Estado"><StatusBadge status={item.status} /></td><td data-label="Acciones">{item.status === 'confirmed' ? <Button variant="danger" aria-label={`Cancelar cita ${item.code}`} onClick={(event) => openCancellation(item, event.currentTarget)}>Cancelar cita</Button> : <span className="admin-no-action">Estado terminal</span>}</td></tr>)}</tbody></table></div></div><Modal open={!!cancelTarget} title="Cancelar cita" descriptionId="admin-cancel-description" onClose={closeCancellation} initialFocusRef={confirmRef} resolveReturnFocus={resolveReturnFocus}>{cancelTarget ? <><div className="admin-confirmation-icon" aria-hidden="true"><AlertTriangle /></div><p id="admin-cancel-description">¿Cancelar la cita {cancelTarget.code}? Cambiará a Cancelada, dejará de estar disponible como cita activa y se conservará en el historial de la demostración.</p>{message?.type === 'error' ? <p className="notice notice--error" role="alert">{message.text}</p> : null}<div className="modal-actions"><Button variant="secondary" type="button" onClick={closeCancellation}>Volver</Button><Button ref={confirmRef} variant="danger" type="button" onClick={submitCancellation}>Sí, cancelar cita</Button></div></> : null}</Modal></section>
 }
 
 export function AdminUsersPage() {
